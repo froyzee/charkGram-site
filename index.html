@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>charkGram — Твой Telegram с поддержкой Python-плагинов</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, Inter, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        m3: {
+                            bg: '#0B130F',
+                            surface: '#14201A',
+                            surfaceHigh: '#1A2921',
+                            surfaceHighest: '#22352B',
+                            outline: '#385245',
+                            outlineVariant: '#2A3D33',
+                            primary: '#8AD8A7',
+                            onPrimary: '#08381E',
+                            primaryContainer: '#1F4D34',
+                            onPrimaryContainer: '#C9F2D7',
+                            secondary: '#A6D1B8',
+                            secondaryContainer: '#2B4236',
+                            onSecondaryContainer: '#CFE8D8',
+                            text: '#E3ECE6',
+                            textMuted: '#B8C9BF',
+                            textSubtle: '#7F9488',
+                        }
+                    },
+                    borderRadius: {
+                        'm3': '24px',
+                        'm3-lg': '28px',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars and glassmorphism utilities */
+        body {
+            background-color: #0B130F;
+            color: #E3ECE6;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-panel {
+            background: rgba(20, 32, 26, 0.76);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            border: 1px solid rgba(138, 216, 167, 0.12);
+        }
+
+        .glass-dock {
+            background: rgba(26, 41, 33, 0.84);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid rgba(138, 216, 167, 0.16);
+        }
+
+        /* Subtle Material 3 elevation without harsh shadows or glow */
+        .m3-card {
+            background-color: #14201A;
+            border: 1px solid #2A3D33;
+            transition: background-color 0.25s cubic-bezier(0.2, 0, 0, 1), border-color 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .m3-card:hover {
+            background-color: #1A2921;
+            border-color: rgba(138, 216, 167, 0.32);
+        }
+
+        /* Dynamic phone mockup transitions */
+        .phone-transition {
+            transition: all 0.35s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        /* Custom scrollbar for code blocks */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B130F;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #22352B;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #385245;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-m3-primaryContainer selection:text-m3-onPrimaryContainer pb-24 sm:pb-12">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-24 right-4 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 1. Floating Glassmorphic Navbar -->
+    <header class="fixed top-4 left-0 right-0 z-40 px-4 sm:px-6">
+        <nav class="max-w-6xl mx-auto glass-panel rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-lg shadow-black/25">
+            <!-- Brand Logo -->
+            <a href="#" class="flex items-center gap-3 group focus:outline-none">
+                <!-- Clean Geometric C+G Badge -->
+                <div class="w-9 h-9 rounded-full bg-m3-primaryContainer flex items-center justify-center text-m3-onPrimaryContainer transition-transform duration-300 group-hover:scale-105">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16.5 7.5C15.3 6.2 13.7 5.5 11.8 5.5C8.2 5.5 5.5 8.3 5.5 12C5.5 15.7 8.2 18.5 11.8 18.5C15.2 18.5 18 16.1 18.4 12.8H12.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="17.5" cy="9.5" r="1.5" fill="currentColor"/>
+                    </svg>
+                </div>
+                <span class="font-display font-bold text-lg tracking-tight text-m3-text">charkGram</span>
+            </a>
+
+            <!-- Center Navigation Links -->
+            <div class="hidden md:flex items-center gap-1">
+                <a href="#features" data-i18n="nav_features" class="px-4 py-2 rounded-full text-sm font-medium text-m3-textMuted hover:text-m3-text hover:bg-white/5 transition-colors">Особенности</a>
+                <a href="#plugins" data-i18n="nav_plugins" class="px-4 py-2 rounded-full text-sm font-medium text-m3-textMuted hover:text-m3-text hover:bg-white/5 transition-colors">Плагины</a>
+                <a href="#comparison" data-i18n="nav_comparison" class="px-4 py-2 rounded-full text-sm font-medium text-m3-textMuted hover:text-m3-text hover:bg-white/5 transition-colors">Сравнение</a>
+                <a href="#download" data-i18n="nav_download" class="px-4 py-2 rounded-full text-sm font-medium text-m3-textMuted hover:text-m3-text hover:bg-white/5 transition-colors">Скачать</a>
+            </div>
+
+            <!-- Right Controls: Language Toggle & Pill CTA -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="lang-toggle" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-full text-xs font-mono font-medium bg-m3-surfaceHigh text-m3-textMuted hover:text-m3-text border border-m3-outlineVariant transition-colors cursor-pointer" title="Switch Language / Переключить язык">
+                    RU / EN
+                </button>
+                <a href="#download" class="inline-flex items-center gap-2 bg-m3-primary hover:bg-[#9EE2B7] text-m3-onPrimary font-semibold text-sm px-4 sm:px-5 py-2 rounded-full transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span data-i18n="nav_cta">В разработке</span>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36 space-y-24 sm:space-y-32">
+
+        <!-- 2. Hero Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+            <!-- Left Text Column -->
+            <div class="lg:col-span-7 space-y-7">
+                <!-- Version Pill Badge -->
+                <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-m3-surfaceHigh border border-m3-outlineVariant text-xs sm:text-sm font-medium text-m3-onPrimaryContainer">
+                    <span class="w-2 h-2 rounded-full bg-m3-primary"></span>
+                    <span data-i18n="hero_badge">В разработке • Alpha / WIP • plugins-pysdk + exteraGram</span>
+                </div>
+
+                <!-- Main Headline with calm Sage-Mint gradient accent -->
+                <h1 data-i18n="hero_title" class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[54px] leading-[1.12] tracking-tight text-m3-text">
+                    charkGram в разработке. Новый взгляд на Telegram с <span class="bg-gradient-to-r from-[#8AD8A7] to-[#A6D1B8] bg-clip-text text-transparent">Python-плагинами</span>.
+                </h1>
+
+                <!-- Concise Subtitle -->
+                <p data-i18n="hero_subtitle" class="text-base sm:text-lg text-m3-textMuted leading-relaxed max-w-2xl">
+                    Клиент для Android сейчас собирается и тестируется: эстетика Material 3 Expressive, интеграция <code class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-m3-surfaceHigh text-m3-primary border border-m3-outlineVariant">plugins-pysdk</code> и расширенная приватность. Финальный релиз ещё готовится.
+                </p>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <a href="#download" class="inline-flex items-center gap-2.5 bg-m3-primary hover:bg-[#9EE2B7] text-m3-onPrimary font-semibold text-base px-7 py-3.5 rounded-full transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span data-i18n="hero_btn_download">Ход разработки</span>
+                    </a>
+                    <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text font-medium text-base px-6 py-3.5 rounded-full border border-m3-outlineVariant transition-colors">
+                        <svg class="w-5 h-5 text-m3-primary" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                        </svg>
+                        <span data-i18n="hero_btn_plugins">GitHub &amp; SDK</span>
+                    </a>
+                </div>
+
+                <!-- Minimal Key Specs Bar -->
+                <div class="grid grid-cols-3 gap-4 pt-4 border-t border-m3-outlineVariant/60 max-w-lg">
+                    <div>
+                        <div class="font-display font-bold text-xl text-m3-text">120 Hz</div>
+                        <div data-i18n="stat_fps" class="text-xs text-m3-textSubtle mt-0.5">Плавный интерфейс</div>
+                    </div>
+                    <div>
+                        <div class="font-display font-bold text-xl text-m3-text">Python 3.11</div>
+                        <div data-i18n="stat_py" class="text-xs text-m3-textSubtle mt-0.5">Нативный SDK</div>
+                    </div>
+                    <div>
+                        <div class="font-display font-bold text-xl text-m3-text">0 Байт</div>
+                        <div data-i18n="stat_trackers" class="text-xs text-m3-textSubtle mt-0.5">Рекламы и трекеров</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Interactive Android Phone Mockup -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+                <!-- Phone Hardware Frame -->
+                <div class="w-full max-w-[340px] rounded-[42px] bg-[#0F1914] p-3 border-[3px] border-[#2A3D33] shadow-2xl shadow-black/50">
+                    <!-- Inner Screen -->
+                    <div id="phone-screen" class="rounded-[32px] bg-[#0E1713] overflow-hidden flex flex-col justify-between h-[560px] phone-transition relative border border-[#2A3D33]/70">
+                        
+                        <!-- Android Status Bar + Punch Hole -->
+                        <div class="px-6 pt-3 pb-2 flex items-center justify-between text-[11px] font-medium text-m3-textMuted select-none">
+                            <span>14:20</span>
+                            <div class="w-3.5 h-3.5 rounded-full bg-[#070C0A] border border-white/10"></div>
+                            <div class="flex items-center gap-1.5">
+                                <span>5G</span>
+                                <div class="w-4 h-2.5 rounded-[3px] border border-m3-textMuted/60 p-[1px]">
+                                    <div id="phone-battery-bar" class="h-full w-4/5 rounded-[1px] bg-[#8AD8A7] phone-transition"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- App Top Bar (Supports Glass/Blur toggle) -->
+                        <div id="phone-topbar" class="px-4 py-2.5 flex items-center justify-between border-b border-[#2A3D33]/70 phone-transition" style="background-color: rgba(20, 32, 26, 0.76); backdrop-filter: blur(12px);">
+                            <div class="flex items-center gap-2.5">
+                                <div id="phone-avatar" class="w-8 h-8 rounded-full flex items-center justify-center font-display font-bold text-xs bg-[#1F4D34] text-[#C9F2D7] phone-transition">
+                                    CG
+                                </div>
+                                <div>
+                                    <div class="text-sm font-semibold text-m3-text leading-tight flex items-center gap-1.5">
+                                        <span>charkGram</span>
+                                        <span id="phone-ghost-badge" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10 text-m3-textMuted">Ghost</span>
+                                    </div>
+                                    <div id="phone-number-display" class="text-[11px] text-m3-textSubtle font-mono phone-transition">+7 (999) •••-••-42</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="phone-py-indicator" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#1F4D34] text-[#C9F2D7] phone-transition">.py ON</span>
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages Area -->
+                        <div class="flex-1 p-3.5 space-y-2.5 overflow-y-auto flex flex-col justify-end text-xs">
+                            <!-- Incoming Message -->
+                            <div class="max-w-[82%] rounded-2xl rounded-tl-md bg-[#16241D] border border-[#2A3D33]/50 p-3 text-m3-text space-y-1">
+                                <div id="phone-sender-name" class="font-semibold text-[11px] text-[#8AD8A7] phone-transition">exteraDev</div>
+                                <p class="leading-relaxed text-m3-textMuted" data-i18n="mock_msg_1">Тестируем dev-сборку charkGram. Проверяем хуки медиа и событий в plugins-pysdk.</p>
+                                <div class="text-[10px] text-m3-textSubtle text-right">14:18</div>
+                            </div>
+
+                            <!-- Outgoing Message (Themed dynamically, Sage Green default) -->
+                            <div id="phone-outgoing-bubble" class="self-end max-w-[82%] rounded-2xl rounded-tr-md bg-[#1F4D34] text-[#C9F2D7] p-3 space-y-1 phone-transition">
+                                <p class="leading-relaxed" data-i18n="mock_msg_2">Прототип на 120 Гц собирается стабильно, палитра Sage Green и плагины уже в тестах.</p>
+                                <div class="text-[10px] opacity-75 text-right flex items-center justify-end gap-1">
+                                    <span>14:19</span>
+                                    <span>✓✓</span>
+                                </div>
+                            </div>
+
+                            <!-- Python Plugin Output Card inside Chat -->
+                            <div id="phone-plugin-card" class="rounded-2xl bg-[#14201A] border border-[#2A3D33] p-2.5 space-y-1.5 phone-transition">
+                                <div class="flex items-center justify-between text-[10px] font-mono">
+                                    <span id="phone-plugin-tag" class="text-[#8AD8A7] font-medium">⚡ sysinfo.py</span>
+                                    <span class="text-m3-textSubtle">WIP</span>
+                                </div>
+                                <div class="font-mono text-[10px] text-m3-textMuted bg-[#0B130F] rounded-xl p-2 leading-normal border border-[#2A3D33]/50">
+                                    Branch: dev/pysdk-alpha<br>
+                                    Status: In Development
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Controls Inside Mockup -->
+                        <div class="p-3 bg-[#121D18] border-t border-[#2A3D33]/80 space-y-2.5">
+                            <!-- Theme Swatches: Sage Green first & active by default -->
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-m3-textSubtle font-medium" data-i18n="mock_theme_label">Палитра Monet:</span>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="setPhoneTheme('sage')" aria-label="Sage Green" title="Sage Green" class="w-5 h-5 rounded-full bg-[#8AD8A7] ring-2 ring-offset-2 ring-offset-[#121D18] ring-white/80 transition-transform hover:scale-110 cursor-pointer" data-theme-btn="sage"></button>
+                                    <button onclick="setPhoneTheme('forest')" aria-label="Forest Mint" title="Forest Mint" class="w-5 h-5 rounded-full bg-[#6BCB95] ring-0 ring-offset-2 ring-offset-[#121D18] ring-white/80 transition-transform hover:scale-110 cursor-pointer" data-theme-btn="forest"></button>
+                                    <button onclick="setPhoneTheme('olive')" aria-label="Olive Moss" title="Olive Moss" class="w-5 h-5 rounded-full bg-[#B5D19A] ring-0 ring-offset-2 ring-offset-[#121D18] ring-white/80 transition-transform hover:scale-110 cursor-pointer" data-theme-btn="olive"></button>
+                                    <button onclick="setPhoneTheme('slate')" aria-label="Slate" title="Slate" class="w-5 h-5 rounded-full bg-[#A6C8D4] ring-0 ring-offset-2 ring-offset-[#121D18] ring-white/80 transition-transform hover:scale-110 cursor-pointer" data-theme-btn="slate"></button>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Feature Pills -->
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button id="toggle-blur-btn" onclick="togglePhoneFeature('blur')" class="px-2 py-1.5 rounded-xl text-[10px] font-medium bg-[#1F4D34] text-[#C9F2D7] transition-colors cursor-pointer truncate">
+                                    Glass UI
+                                </button>
+                                <button id="toggle-privacy-btn" onclick="togglePhoneFeature('privacy')" class="px-2 py-1.5 rounded-xl text-[10px] font-medium bg-[#1F4D34] text-[#C9F2D7] transition-colors cursor-pointer truncate" data-i18n="mock_btn_hide">
+                                    Скрыть номер
+                                </button>
+                                <button id="toggle-plugins-btn" onclick="togglePhoneFeature('plugins')" class="px-2 py-1.5 rounded-xl text-[10px] font-medium bg-[#1F4D34] text-[#C9F2D7] transition-colors cursor-pointer truncate" data-i18n="mock_btn_py">
+                                    Плагины
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+                <p data-i18n="mock_caption" class="text-xs text-m3-textSubtle mt-3 text-center">Интерактивный макет: меняйте палитру и модули прямо на экране</p>
+            </div>
+        </section>
+
+        <!-- 3. Features Bento Grid (Material 3 Expressive Cards) -->
+        <section id="features" class="space-y-8 scroll-mt-28">
+            <div class="max-w-2xl space-y-3">
+                <span data-i18n="feat_eyebrow" class="text-xs font-mono uppercase tracking-wider text-m3-primary">В активной разработке</span>
+                <h2 data-i18n="feat_title" class="font-display font-bold text-3xl sm:text-4xl text-m3-text tracking-tight">Проектируем быстрый и открытый клиент</h2>
+                <p data-i18n="feat_subtitle" class="text-m3-textMuted text-base">Мы переносим базу exteraGram, настраиваем тональную тему и отлаживаем API Python-скриптов до публикации первого релиза.</p>
+            </div>
+
+            <!-- Bento Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                
+                <!-- Card 1: Python Plugin Engine (7 cols) -->
+                <div class="md:col-span-7 m3-card rounded-m3-lg p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-2xl bg-m3-primaryContainer text-m3-onPrimaryContainer flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <h3 data-i18n="bento_1_title" class="font-display font-bold text-xl sm:text-2xl text-m3-text">Движок Python-плагинов (plugins-pysdk)</h3>
+                        <p data-i18n="bento_1_desc" class="text-sm sm:text-base text-m3-textMuted leading-relaxed">
+                            Встраиваем поддержку <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-m3-surfaceHigh text-m3-primary border border-m3-outlineVariant">.py</code> плагинов напрямую в клиент. Сейчас тестируем хуки сообщений, события TDLib и безопасный запуск скриптов.
+                        </p>
+                    </div>
+
+                    <!-- Syntax Highlighted Code Snippet Preview (Sage & Moss Palette) -->
+                    <div class="rounded-2xl bg-[#0B130F] border border-m3-outlineVariant p-4 font-mono text-xs overflow-x-auto leading-relaxed">
+                        <div class="flex items-center justify-between text-m3-textSubtle pb-2 mb-2 border-b border-m3-outlineVariant/60">
+                            <span>quick_eval.py</span>
+                            <span class="text-[11px] text-m3-primary">plugins-pysdk v2.5</span>
+                        </div>
+                        <pre class="text-m3-textMuted"><code><span class="text-[#A6D1B8]">from</span> charkgram.sdk <span class="text-[#A6D1B8]">import</span> Plugin, on_outgoing_message
+
+<span class="text-[#A6D1B8]">class</span> <span class="text-[#D4E6A5]">QuickMath</span>(Plugin):
+    <span class="text-[#8AD8A7]">@on_outgoing_message</span>(prefix=<span class="text-[#B7E4C7]">".calc "</span>)
+    <span class="text-[#A6D1B8]">def</span> <span class="text-[#8AD8A7]">calculate</span>(self, ctx):
+        result = <span class="text-[#8AD8A7]">eval</span>(ctx.args, {<span class="text-[#B7E4C7]">"__builtins__"</span>: {}})
+        ctx.edit_text(<span class="text-[#B7E4C7]">f"Результат: </span>{result}<span class="text-[#B7E4C7]">"</span>)</code></pre>
+                    </div>
+                </div>
+
+                <!-- Card 2: Material 3 & Monet Engine (5 cols) -->
+                <div class="md:col-span-5 m3-card rounded-m3-lg p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-2xl bg-m3-secondaryContainer text-m3-onSecondaryContainer flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                            </svg>
+                        </div>
+                        <h3 data-i18n="bento_2_title" class="font-display font-bold text-xl sm:text-2xl text-m3-text">Glassmorphism UI и Monet</h3>
+                        <p data-i18n="bento_2_desc" class="text-sm sm:text-base text-m3-textMuted leading-relaxed">
+                            Настраиваем адаптивную палитру Android 12–15, плавность 120 Гц, матовое размытие панелей и формы элементов в стиле Material 3 Expressive.
+                        </p>
+                    </div>
+
+                    <!-- Visual Swatch Representation -->
+                    <div class="rounded-2xl bg-[#0B130F] border border-m3-outlineVariant p-4 space-y-3">
+                        <div class="flex items-center justify-between text-xs text-m3-textSubtle">
+                            <span data-i18n="bento_2_tokens">Тональные поверхности</span>
+                            <span class="font-mono">Sage Dark</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2 h-12">
+                            <div class="rounded-xl bg-[#0B130F] border border-[#2A3D33] flex items-end p-1.5 text-[10px] font-mono text-m3-textSubtle">BG</div>
+                            <div class="rounded-xl bg-[#14201A] border border-[#2A3D33] flex items-end p-1.5 text-[10px] font-mono text-m3-textSubtle">L1</div>
+                            <div class="rounded-xl bg-[#1A2921] border border-[#2A3D33] flex items-end p-1.5 text-[10px] font-mono text-m3-textSubtle">L2</div>
+                            <div class="rounded-xl bg-[#1F4D34] flex items-end p-1.5 text-[10px] font-mono text-[#C9F2D7]">Sage</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Privacy & Ghost Mode (5 cols) -->
+                <div class="md:col-span-5 m3-card rounded-m3-lg p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-2xl bg-m3-secondaryContainer text-m3-onSecondaryContainer flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                        </div>
+                        <h3 data-i18n="bento_3_title" class="font-display font-bold text-xl sm:text-2xl text-m3-text">Приватность и Ghost Mode</h3>
+                        <p data-i18n="bento_3_desc" class="text-sm sm:text-base text-m3-textMuted leading-relaxed">
+                            Проектируем режимы чтения без отметки о просмотре, сохранение удалённых сообщений и скрытие статусов с акцентом на приватность.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs bg-[#0B130F] border border-m3-outlineVariant text-m3-textMuted" data-i18n="tag_ghost">Режим призрака</span>
+                        <span class="px-3 py-1 rounded-full text-xs bg-[#0B130F] border border-m3-outlineVariant text-m3-textMuted" data-i18n="tag_antidelete">Анти-удаление</span>
+                        <span class="px-3 py-1 rounded-full text-xs bg-[#0B130F] border border-m3-outlineVariant text-m3-textMuted" data-i18n="tag_notelemetry">Без телеметрии</span>
+                    </div>
+                </div>
+
+                <!-- Card 4: Optimization & Battery (7 cols) -->
+                <div class="md:col-span-7 m3-card rounded-m3-lg p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-2xl bg-m3-primaryContainer text-m3-onPrimaryContainer flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <h3 data-i18n="bento_4_title" class="font-display font-bold text-xl sm:text-2xl text-m3-text">Оптимизация и автономность</h3>
+                        <p data-i18n="bento_4_desc" class="text-sm sm:text-base text-m3-textMuted leading-relaxed">
+                            Вычищаем лишние фоновые процессы, проверяем потребление памяти на тестовых сборках и оптимизируем работу сетевых потоков.
+                        </p>
+                    </div>
+
+                    <!-- Performance Bars -->
+                    <div class="rounded-2xl bg-[#0B130F] border border-m3-outlineVariant p-4 space-y-3 text-xs">
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-m3-textMuted">
+                                <span>charkGram (ARM64)</span>
+                                <span class="font-mono text-m3-primary">~114 MB RAM</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-m3-surfaceHigh overflow-hidden">
+                                <div class="h-full w-[42%] rounded-full bg-m3-primary"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-m3-textSubtle">
+                                <span data-i18n="perf_stock">Стандартный клиент</span>
+                                <span class="font-mono">~260 MB RAM</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-m3-surfaceHigh overflow-hidden">
+                                <div class="h-full w-[88%] rounded-full bg-m3-outline"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 4. Interactive Plugin Sandbox / Showcase -->
+        <section id="plugins" class="space-y-8 scroll-mt-28">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div class="max-w-2xl space-y-3">
+                    <span data-i18n="plug_eyebrow" class="text-xs font-mono uppercase tracking-wider text-m3-primary">Экосистема расширений</span>
+                    <h2 data-i18n="plug_title" class="font-display font-bold text-3xl sm:text-4xl text-m3-text tracking-tight">Песочница плагинов plugins-pysdk</h2>
+                    <p data-i18n="plug_subtitle" class="text-m3-textMuted text-base">Примеры скриптов для будущего SDK: изучайте синтаксис и архитектуру плагинов уже сейчас, пока клиент проходит тестирование.</p>
+                </div>
+            </div>
+
+            <!-- 4 Plugin Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                
+                <!-- Plugin 1 -->
+                <div class="m3-card rounded-m3 p-5 flex flex-col justify-between gap-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-m3-primaryContainer/80 text-m3-onPrimaryContainer">translator_pro.py</span>
+                            <span class="text-xs text-m3-textSubtle">v1.4</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-m3-text">Translator Pro</h3>
+                        <p data-i18n="plug_1_desc" class="text-sm text-m3-textMuted leading-relaxed">Мгновенный перевод входящих и исходящих сообщений по двойному тапу без ограничений.</p>
+                    </div>
+                    <button onclick="openPluginModal('translator')" class="w-full py-2.5 px-4 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text text-xs font-semibold flex items-center justify-center gap-2 border border-m3-outlineVariant transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-m3-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                        </svg>
+                        <span data-i18n="plug_view_code">Просмотреть код</span>
+                    </button>
+                </div>
+
+                <!-- Plugin 2 -->
+                <div class="m3-card rounded-m3 p-5 flex flex-col justify-between gap-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-m3-primaryContainer/80 text-m3-onPrimaryContainer">voice_stt.py</span>
+                            <span class="text-xs text-m3-textSubtle">v2.1</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-m3-text">Voice-to-Text</h3>
+                        <p data-i18n="plug_2_desc" class="text-sm text-m3-textMuted leading-relaxed">Локальная расшифровка голосовых сообщений и видеокружков прямо под аудиодорожкой.</p>
+                    </div>
+                    <button onclick="openPluginModal('voice')" class="w-full py-2.5 px-4 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text text-xs font-semibold flex items-center justify-center gap-2 border border-m3-outlineVariant transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-m3-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                        </svg>
+                        <span data-i18n="plug_view_code">Просмотреть код</span>
+                    </button>
+                </div>
+
+                <!-- Plugin 3 -->
+                <div class="m3-card rounded-m3 p-5 flex flex-col justify-between gap-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-m3-primaryContainer/80 text-m3-onPrimaryContainer">auto_reply.py</span>
+                            <span class="text-xs text-m3-textSubtle">v1.2</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-m3-text">Auto-Reply</h3>
+                        <p data-i18n="plug_3_desc" class="text-sm text-m3-textMuted leading-relaxed">Умный автоответчик по расписанию или ключевым словам с поддержкой исключений для контактов.</p>
+                    </div>
+                    <button onclick="openPluginModal('autoreply')" class="w-full py-2.5 px-4 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text text-xs font-semibold flex items-center justify-center gap-2 border border-m3-outlineVariant transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-m3-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                        </svg>
+                        <span data-i18n="plug_view_code">Просмотреть код</span>
+                    </button>
+                </div>
+
+                <!-- Plugin 4 -->
+                <div class="m3-card rounded-m3 p-5 flex flex-col justify-between gap-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-m3-primaryContainer/80 text-m3-onPrimaryContainer">sysinfo.py</span>
+                            <span class="text-xs text-m3-textSubtle">v1.8</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-m3-text">System Info</h3>
+                        <p data-i18n="plug_4_desc" class="text-sm text-m3-textMuted leading-relaxed">Отправка аккуратной карточки с характеристиками устройства, версией TDLib и пингом по команде <code class="font-mono text-xs text-m3-primary">.sys</code>.</p>
+                    </div>
+                    <button onclick="openPluginModal('sysinfo')" class="w-full py-2.5 px-4 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text text-xs font-semibold flex items-center justify-center gap-2 border border-m3-outlineVariant transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-m3-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                        </svg>
+                        <span data-i18n="plug_view_code">Просмотреть код</span>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 5. Comparison Table -->
+        <section id="comparison" class="space-y-8 scroll-mt-28">
+            <div class="max-w-2xl space-y-3">
+                <span data-i18n="comp_eyebrow" class="text-xs font-mono uppercase tracking-wider text-m3-primary">Планы и архитектура</span>
+                <h2 data-i18n="comp_title" class="font-display font-bold text-3xl sm:text-4xl text-m3-text tracking-tight">Что закладывается в charkGram</h2>
+            </div>
+
+            <div class="m3-card rounded-m3-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-m3-outlineVariant bg-m3-surfaceHigh/70">
+                                <th data-i18n="comp_col_feat" class="py-4 px-6 text-sm font-semibold text-m3-text">Функция / Параметр</th>
+                                <th class="py-4 px-6 text-sm font-semibold text-m3-textMuted">Official Telegram</th>
+                                <th class="py-4 px-6 text-sm font-semibold text-m3-textMuted">exteraGram</th>
+                                <th class="py-4 px-6 text-sm font-bold text-m3-primary bg-m3-primaryContainer/35">charkGram (WIP)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-m3-outlineVariant/60 text-sm">
+                            <tr class="hover:bg-white/[0.02]">
+                                <td data-i18n="comp_r1" class="py-4 px-6 text-m3-text font-medium">Движок Python-плагинов (plugins-pysdk)</td>
+                                <td class="py-4 px-6 text-m3-textSubtle">—</td>
+                                <td class="py-4 px-6 text-m3-textMuted">Базовый</td>
+                                <td class="py-4 px-6 text-m3-onPrimaryContainer font-semibold bg-m3-primaryContainer/20">В разработке (API + Hooks)</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.02]">
+                                <td data-i18n="comp_r2" class="py-4 px-6 text-m3-text font-medium">Дизайн Material 3 Expressive &amp; Monet</td>
+                                <td data-i18n="comp_partial" class="py-4 px-6 text-m3-textSubtle">Частично</td>
+                                <td class="py-4 px-6 text-m3-textMuted">✓</td>
+                                <td class="py-4 px-6 text-m3-onPrimaryContainer font-semibold bg-m3-primaryContainer/20">В тестах (+ Sage Dark)</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.02]">
+                                <td data-i18n="comp_r3" class="py-4 px-6 text-m3-text font-medium">Расширенный Ghost Mode и Анти-удаление</td>
+                                <td class="py-4 px-6 text-m3-textSubtle">—</td>
+                                <td class="py-4 px-6 text-m3-textMuted">✓</td>
+                                <td class="py-4 px-6 text-m3-onPrimaryContainer font-semibold bg-m3-primaryContainer/20">В разработке (правила)</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.02]">
+                                <td data-i18n="comp_r4" class="py-4 px-6 text-m3-text font-medium">Локальный перевод без Premium</td>
+                                <td class="py-4 px-6 text-m3-textSubtle">—</td>
+                                <td class="py-4 px-6 text-m3-textMuted">✓</td>
+                                <td class="py-4 px-6 text-m3-onPrimaryContainer font-semibold bg-m3-primaryContainer/20">В планах (+ плагины)</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.02]">
+                                <td data-i18n="comp_r5" class="py-4 px-6 text-m3-text font-medium">Очистка от аналитики и лишних сервисов</td>
+                                <td class="py-4 px-6 text-m3-textSubtle">—</td>
+                                <td class="py-4 px-6 text-m3-textMuted">Частично</td>
+                                <td class="py-4 px-6 text-m3-onPrimaryContainer font-semibold bg-m3-primaryContainer/20">В процессе (0 трекеров)</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.02]">
+                                <td data-i18n="comp_r6" class="py-4 px-6 text-m3-text font-medium">Открытый исходный код (GPLv2)</td>
+                                <td class="py-4 px-6 text-m3-textMuted">✓ (с задержкой)</td>
+                                <td class="py-4 px-6 text-m3-textMuted">✓</td>
+                                <td class="py-4 px-6 text-m3-onPrimaryContainer font-semibold bg-m3-primaryContainer/20">Готовится к публикации</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Download Section -->
+        <section id="download" class="space-y-8 scroll-mt-28">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div class="max-w-2xl space-y-3">
+                    <span data-i18n="dl_eyebrow" class="text-xs font-mono uppercase tracking-wider text-m3-primary">Статус • В разработке (WIP)</span>
+                    <h2 data-i18n="dl_title" class="font-display font-bold text-3xl sm:text-4xl text-m3-text tracking-tight">Релизных APK пока нет</h2>
+                    <p data-i18n="dl_subtitle" class="text-m3-textMuted text-base">charkGram сейчас находится на этапе активной сборки и тестирования. Публичные релизные файлы появятся после стабилизации ядра и SDK.</p>
+                </div>
+
+                <!-- Changelog Modal Trigger -->
+                <button onclick="openChangelogModal()" class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-sm font-medium text-m3-text border border-m3-outlineVariant transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 text-m3-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span data-i18n="dl_changelog_btn">Этапы разработки и статус</span>
+                </button>
+            </div>
+
+            <!-- Release Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                
+                <!-- Card 1: ARM64-v8a Dev Build -->
+                <div class="rounded-m3-lg bg-[#17261E] border border-m3-primary/45 p-6 sm:p-7 flex flex-col justify-between gap-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span data-i18n="dl_rec_badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-m3-primary text-m3-onPrimary">В разработке</span>
+                            <span class="font-mono text-xs text-m3-textMuted">ARM64-v8a</span>
+                        </div>
+                        <div>
+                            <h3 data-i18n="dl_arm64_title" class="font-display font-bold text-xl text-m3-text">Сборка в разработке — ARM64-v8a (Dev Build)</h3>
+                            <p data-i18n="dl_arm64_desc" class="text-sm text-m3-textMuted mt-1">Целевая архитектура для современных Android-устройств. Сейчас идут внутренние тесты производительности и Python-рантайма.</p>
+                        </div>
+
+                        <!-- Dev Status Info -->
+                        <div class="rounded-2xl bg-[#0B130F] p-3 border border-m3-outlineVariant space-y-1">
+                            <div class="flex items-center justify-between text-[11px] text-m3-textSubtle">
+                                <span data-i18n="dl_status_label">Статус пакета</span>
+                                <span class="font-mono text-m3-primary">APK не опубликован</span>
+                            </div>
+                            <div class="font-mono text-[11px] text-m3-textMuted truncate">channel: alpha-wip • signing: pending</div>
+                        </div>
+                    </div>
+
+                    <button onclick="notifyRelease('ARM64-v8a Dev Build')" class="w-full py-3.5 px-5 rounded-full bg-m3-primary hover:bg-[#9EE2B7] text-m3-onPrimary font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span data-i18n="dl_btn_notify">Уведомить о релизе</span>
+                    </button>
+                </div>
+
+                <!-- Card 2: Core & Plugins Testing -->
+                <div class="m3-card rounded-m3-lg p-6 sm:p-7 flex flex-col justify-between gap-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-m3-surfaceHigh text-m3-textMuted border border-m3-outlineVariant" data-i18n="dl_univ_badge">Тестирование</span>
+                            <span class="font-mono text-xs text-m3-textMuted">Universal / SDK</span>
+                        </div>
+                        <div>
+                            <h3 data-i18n="dl_univ_title" class="font-display font-bold text-xl text-m3-text">Ядро и плагины — Universal / Тестирование</h3>
+                            <p data-i18n="dl_univ_desc" class="text-sm text-m3-textMuted mt-1">Универсальная сборка и модуль <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> проходят отладку совместимости и стабильности перед открытым тестом.</p>
+                        </div>
+
+                        <!-- Dev Status Info -->
+                        <div class="rounded-2xl bg-[#0B130F] p-3 border border-m3-outlineVariant space-y-1">
+                            <div class="flex items-center justify-between text-[11px] text-m3-textSubtle">
+                                <span data-i18n="dl_stage_label">Текущий этап</span>
+                                <span class="font-mono text-m3-secondary">QA &amp; SDK Hooks</span>
+                            </div>
+                            <div class="font-mono text-[11px] text-m3-textMuted truncate">plugins-pysdk: prototype • abi: universal</div>
+                        </div>
+                    </div>
+
+                    <button onclick="openChangelogModal()" class="w-full py-3.5 px-5 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text font-semibold text-sm flex items-center justify-center gap-2 border border-m3-outlineVariant transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-m3-primary" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <span data-i18n="dl_btn_roadmap">Смотреть этапы</span>
+                    </button>
+                </div>
+
+                <!-- Card 3: Source Code & Updates (GitHub) -->
+                <div class="m3-card rounded-m3-lg p-6 sm:p-7 flex flex-col justify-between gap-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-mono bg-m3-surfaceHigh text-m3-textMuted border border-m3-outlineVariant">WIP Repo</span>
+                            <span class="font-mono text-xs text-m3-textMuted">GitHub</span>
+                        </div>
+                        <div>
+                            <h3 data-i18n="dl_src_title" class="font-display font-bold text-xl text-m3-text">Следить за разработкой</h3>
+                            <p data-i18n="dl_src_desc" class="text-sm text-m3-textMuted mt-1">Отслеживайте коммиты, задачи по интеграции <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> и новости о первых сборках в репозитории.</p>
+                        </div>
+
+                        <div class="rounded-2xl bg-[#0B130F] p-3 border border-m3-outlineVariant font-mono text-[11px] text-m3-textMuted truncate">
+                            git status • branch: main (in progress)
+                        </div>
+                    </div>
+
+                    <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-full bg-m3-surfaceHigh hover:bg-m3-surfaceHighest text-m3-text font-semibold text-sm flex items-center justify-center gap-2 border border-m3-outlineVariant transition-colors">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                        </svg>
+                        <span data-i18n="dl_btn_github">Открыть GitHub</span>
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 7. Clean Footer -->
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 mt-24 pt-10 border-t border-m3-outlineVariant/80">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-m3-primaryContainer flex items-center justify-center text-m3-onPrimaryContainer">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16.5 7.5C15.3 6.2 13.7 5.5 11.8 5.5C8.2 5.5 5.5 8.3 5.5 12C5.5 15.7 8.2 18.5 11.8 18.5C15.2 18.5 18 16.1 18.4 12.8H12.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="17.5" cy="9.5" r="1.5" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <span class="font-display font-bold text-base text-m3-text">charkGram</span>
+                </div>
+                <p data-i18n="footer_disclaimer" class="text-xs text-m3-textSubtle max-w-md leading-relaxed">
+                    Клиент находится в разработке на базе исходного кода exteraGram и TDLib. Релизные APK пока не опубликованы. Не аффилирован с Telegram Messenger Inc.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6 text-sm text-m3-textMuted">
+                <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="hover:text-m3-primary transition-colors" data-i18n="footer_tg">Telegram-канал</a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="hover:text-m3-primary transition-colors">GitHub</a>
+                <a href="#plugins" class="hover:text-m3-primary transition-colors" data-i18n="footer_docs">Документация SDK</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating Bottom Quick-Download Dock (Mobile & Quick Access) -->
+    <div class="fixed bottom-4 left-4 right-4 z-30 sm:hidden">
+        <div class="glass-dock rounded-full px-4 py-2.5 flex items-center justify-between shadow-xl shadow-black/40">
+            <div class="pl-1">
+                <div class="text-xs font-bold text-m3-text">charkGram • WIP</div>
+                <div data-i18n="dock_sub" class="text-[11px] text-m3-textMuted">APK ещё не выпущен</div>
+            </div>
+            <a href="#download" class="bg-m3-primary text-m3-onPrimary font-semibold text-xs px-4 py-2.5 rounded-full flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span data-i18n="dock_dl">Статус сборки</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Modal 1: Plugin Code Viewer -->
+    <div id="plugin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-2xl rounded-m3-lg bg-[#14201A] border border-m3-outlineVariant shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-m3-outlineVariant flex items-center justify-between bg-[#1A2921]">
+                <div class="flex items-center gap-3">
+                    <span id="modal-plugin-filename" class="font-mono text-sm font-semibold text-m3-primary">plugin.py</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-m3-surfaceHighest text-m3-textMuted">plugins-pysdk</span>
+                </div>
+                <button onclick="closePluginModal()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-m3-textMuted hover:text-m3-text transition-colors cursor-pointer" aria-label="Close">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <!-- Modal Body (Code) -->
+            <div class="p-6 overflow-y-auto bg-[#0B130F] font-mono text-xs sm:text-sm leading-relaxed">
+                <pre id="modal-plugin-code" class="text-m3-textMuted whitespace-pre-wrap"></pre>
+            </div>
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-m3-outlineVariant bg-[#14201A] flex items-center justify-between gap-3">
+                <span data-i18n="modal_hint" class="text-xs text-m3-textSubtle">Сохраните файл в папку /charkGram/plugins/</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyCurrentPluginCode()" class="px-5 py-2.5 rounded-full bg-m3-primary hover:bg-[#9EE2B7] text-m3-onPrimary font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span data-i18n="copy_code_btn">Скопировать код</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Changelog Modal -->
+    <div id="changelog-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-xl rounded-m3-lg bg-[#14201A] border border-m3-outlineVariant shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-m3-outlineVariant flex items-center justify-between bg-[#1A2921]">
+                <h3 data-i18n="cl_modal_title" class="font-display font-bold text-lg text-m3-text">Статус сборки и этапы • WIP</h3>
+                <button onclick="closeChangelogModal()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-m3-textMuted hover:text-m3-text transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5 text-sm text-m3-textMuted">
+                <div class="rounded-2xl bg-[#0B130F] border border-m3-outlineVariant p-4 text-xs text-m3-textMuted leading-relaxed" data-i18n="cl_notice">
+                    Финальный релиз ещё не опубликован: клиент charkGram находится в активной разработке, поэтому готовые APK для скачивания пока недоступны.
+                </div>
+                <div class="space-y-2">
+                    <div class="inline-block px-2.5 py-0.5 rounded-full text-xs font-mono bg-m3-primaryContainer text-m3-onPrimaryContainer" data-i18n="cl_stage_1_badge">Этап 1 • В работе</div>
+                    <ul class="list-disc list-inside space-y-1.5 pt-1 leading-relaxed">
+                        <li data-i18n="cl_1">Базовый форк exteraGram: синхронизация ядра и подготовка архитектуры проекта.</li>
+                        <li data-i18n="cl_2">Интеграция <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code>: проектирование хуков событий и среды выполнения плагинов.</li>
+                        <li data-i18n="cl_3">Зелёная тема Material 3 Expressive: настройка палитры Sage Green / Forest Mint и элементов интерфейса.</li>
+                    </ul>
+                </div>
+                <div class="space-y-2 pt-3 border-t border-m3-outlineVariant/60">
+                    <div class="inline-block px-2.5 py-0.5 rounded-full text-xs font-mono bg-m3-surfaceHigh text-m3-textMuted" data-i18n="cl_stage_2_badge">Этап 2 • Далее по плану</div>
+                    <ul class="list-disc list-inside space-y-1.5 pt-1 leading-relaxed">
+                        <li data-i18n="cl_4">Тестирование и полировка: проверка стабильности, производительности и приватных режимов перед первым релизом.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-m3-outlineVariant bg-[#1A2921] flex justify-end">
+                <button onclick="closeChangelogModal()" class="px-5 py-2 rounded-full bg-m3-surfaceHighest hover:bg-m3-outline text-m3-text text-xs font-semibold cursor-pointer" data-i18n="close_btn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Application Logic -->
+    <script>
+        // --- 1. Interactive Phone Mockup State & Controls ---
+        const phoneState = {
+            theme: 'sage',
+            blur: true,
+            privacy: true,
+            plugins: true
+        };
+
+        const phoneThemes = {
+            sage: {
+                accent: '#8AD8A7',
+                container: '#1F4D34',
+                onContainer: '#C9F2D7'
+            },
+            forest: {
+                accent: '#6BCB95',
+                container: '#15422B',
+                onContainer: '#B7EED0'
+            },
+            olive: {
+                accent: '#B5D19A',
+                container: '#374B27',
+                onContainer: '#DDF0CB'
+            },
+            slate: {
+                accent: '#A6C8D4',
+                container: '#26444E',
+                onContainer: '#CEE7F0'
+            }
+        };
+
+        function setPhoneTheme(themeKey) {
+            phoneState.theme = themeKey;
+            const t = phoneThemes[themeKey];
+
+            // Update swatch ring indicators
+            document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+                if (btn.getAttribute('data-theme-btn') === themeKey) {
+                    btn.classList.add('ring-2');
+                    btn.classList.remove('ring-0');
+                } else {
+                    btn.classList.remove('ring-2');
+                    btn.classList.add('ring-0');
+                }
+            });
+
+            // Apply Material 3 Tonal colors to mockup elements
+            const avatar = document.getElementById('phone-avatar');
+            avatar.style.backgroundColor = t.container;
+            avatar.style.color = t.onContainer;
+
+            const pyIndicator = document.getElementById('phone-py-indicator');
+            pyIndicator.style.backgroundColor = t.container;
+            pyIndicator.style.color = t.onContainer;
+
+            const outgoing = document.getElementById('phone-outgoing-bubble');
+            outgoing.style.backgroundColor = t.container;
+            outgoing.style.color = t.onContainer;
+
+            document.getElementById('phone-sender-name').style.color = t.accent;
+            document.getElementById('phone-plugin-tag').style.color = t.accent;
+            document.getElementById('phone-battery-bar').style.backgroundColor = t.accent;
+
+            updatePhoneFeatureButtons();
+        }
+
+        function togglePhoneFeature(feature) {
+            phoneState[feature] = !phoneState[feature];
+
+            if (feature === 'blur') {
+                const topbar = document.getElementById('phone-topbar');
+                if (phoneState.blur) {
+                    topbar.style.backgroundColor = 'rgba(20, 32, 26, 0.76)';
+                    topbar.style.backdropFilter = 'blur(12px)';
+                } else {
+                    topbar.style.backgroundColor = '#14201A';
+                    topbar.style.backdropFilter = 'none';
+                }
+            }
+
+            if (feature === 'privacy') {
+                const numEl = document.getElementById('phone-number-display');
+                const ghostBadge = document.getElementById('phone-ghost-badge');
+                if (phoneState.privacy) {
+                    numEl.textContent = '+7 (999) •••-••-42';
+                    ghostBadge.classList.remove('opacity-30');
+                } else {
+                    numEl.textContent = '+7 (999) 481-92-42';
+                    ghostBadge.classList.add('opacity-30');
+                }
+            }
+
+            if (feature === 'plugins') {
+                const card = document.getElementById('phone-plugin-card');
+                const indicator = document.getElementById('phone-py-indicator');
+                if (phoneState.plugins) {
+                    card.style.opacity = '1';
+                    card.style.transform = 'scale(1)';
+                    indicator.textContent = '.py ON';
+                } else {
+                    card.style.opacity = '0.25';
+                    card.style.transform = 'scale(0.97)';
+                    indicator.textContent = '.py OFF';
+                }
+            }
+
+            updatePhoneFeatureButtons();
+        }
+
+        function updatePhoneFeatureButtons() {
+            const t = phoneThemes[phoneState.theme];
+            const map = {
+                blur: document.getElementById('toggle-blur-btn'),
+                privacy: document.getElementById('toggle-privacy-btn'),
+                plugins: document.getElementById('toggle-plugins-btn')
+            };
+
+            Object.keys(map).forEach(key => {
+                const btn = map[key];
+                if (phoneState[key]) {
+                    btn.style.backgroundColor = t.container;
+                    btn.style.color = t.onContainer;
+                } else {
+                    btn.style.backgroundColor = '#1A2921';
+                    btn.style.color = '#7F9488';
+                }
+            });
+        }
+
+        // --- 2. Plugin Sandbox Data & Modal ---
+        const pluginSnippets = {
+            translator: {
+                filename: 'translator_pro.py',
+                code: `from charkgram.sdk import Plugin, on_message_double_tap
+from charkgram.net import http_get
+
+class TranslatorPro(Plugin):
+    name = "Translator Pro"
+    version = "1.4"
+
+    @on_message_double_tap()
+    async def translate_message(self, ctx):
+        if not ctx.text:
+            return
+        target_lang = self.settings.get("lang", "ru")
+        translated = await http_get(
+            "https://translate.charkgram.org/api/v1",
+            params={"text": ctx.text, "to": target_lang}
+        )
+        ctx.show_translation_banner(translated["result"])`
+            },
+            voice: {
+                filename: 'voice_stt.py',
+                code: `from charkgram.sdk import Plugin, on_voice_note
+from charkgram.ml import whisper_tiny_local
+
+class VoiceToText(Plugin):
+    name = "Voice-to-Text"
+    version = "2.1"
+
+    @on_voice_note(auto_trigger=True)
+    async def transcribe_audio(self, ctx):
+        wav_path = await ctx.download_audio_pcm()
+        transcript = whisper_tiny_local.transcribe(
+            wav_path, language="ru"
+        )
+        ctx.attach_subtext(f"Расшифровка: {transcript}")`
+            },
+            autoreply: {
+                filename: 'auto_reply.py',
+                code: `from charkgram.sdk import Plugin, on_incoming_message
+from datetime import datetime
+
+class SmartAutoReply(Plugin):
+    name = "Auto-Reply"
+    version = "1.2"
+
+    @on_incoming_message(private_only=True)
+    async def handle_incoming(self, ctx):
+        hour = datetime.now().hour
+        if 23 <= hour or hour < 8:
+            if not ctx.sender.is_muted:
+                await ctx.reply(
+                    "Сейчас не в сети. Отвечу утром."
+                )`
+            },
+            sysinfo: {
+                filename: 'sysinfo.py',
+                code: `import platform
+from charkgram.sdk import Plugin, on_outgoing_message, device
+
+class SystemInfo(Plugin):
+    name = "System Info"
+    version = "1.8"
+
+    @on_outgoing_message(command=".sys")
+    async def send_specs(self, ctx):
+        info = (
+            f"charkGram {device.app_version}\\n"
+            f"Android {device.android_version} ({platform.machine()})\\n"
+            f"TDLib: {device.tdlib_version} • RAM: {device.ram_used_mb} MB"
+        )
+        await ctx.edit_text(info)`
+            }
+        };
+
+        let currentModalCode = '';
+
+        function openPluginModal(key) {
+            const item = pluginSnippets[key];
+            if (!item) return;
+            currentModalCode = item.code;
+            document.getElementById('modal-plugin-filename').textContent = item.filename;
+            document.getElementById('modal-plugin-code').textContent = item.code;
+            const modal = document.getElementById('plugin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePluginModal() {
+            const modal = document.getElementById('plugin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyCurrentPluginCode() {
+            copyText(currentModalCode, currentLang === 'ru' ? 'Код плагина' : 'Plugin code');
+        }
+
+        // --- 3. Changelog Modal ---
+        function openChangelogModal() {
+            const modal = document.getElementById('changelog-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeChangelogModal() {
+            const modal = document.getElementById('changelog-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Close modals on backdrop click
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'plugin-modal') closePluginModal();
+            if (e.target.id === 'changelog-modal') closeChangelogModal();
+        });
+
+        // --- 4. Clipboard & Non-Intrusive Toast Feedback ---
+        function copyText(text, label) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                const msg = currentLang === 'ru'
+                    ? `${label} скопирован в буфер обмена`
+                    : `${label} copied to clipboard`;
+                showToast(msg);
+            } catch (err) {
+                showToast(currentLang === 'ru' ? 'Не удалось скопировать' : 'Copy failed');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function notifyRelease(buildName) {
+            const msg = currentLang === 'ru'
+                ? `Релиз ещё не вышел. Отметим интерес к сборке: ${buildName}`
+                : `No public release yet. Noted interest for: ${buildName}`;
+            showToast(msg);
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'glass-dock text-m3-text text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto';
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full bg-m3-primary shrink-0"></span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- 5. Bilingual Support (RU / EN) ---
+        let currentLang = 'ru';
+
+        const i18nStrings = {
+            ru: {
+                nav_features: 'Особенности',
+                nav_plugins: 'Плагины',
+                nav_comparison: 'Сравнение',
+                nav_download: 'Разработка',
+                nav_cta: 'В разработке',
+                hero_badge: 'В разработке • Alpha / WIP • plugins-pysdk + exteraGram',
+                hero_title: 'charkGram в разработке. Новый взгляд на Telegram с <span class="bg-gradient-to-r from-[#8AD8A7] to-[#A6D1B8] bg-clip-text text-transparent">Python-плагинами</span>.',
+                hero_subtitle: 'Клиент для Android сейчас собирается и тестируется: эстетика Material 3 Expressive, интеграция <code class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-m3-surfaceHigh text-m3-primary border border-m3-outlineVariant">plugins-pysdk</code> и расширенная приватность. Финальный релиз ещё готовится.',
+                hero_btn_download: 'Ход разработки',
+                hero_btn_plugins: 'GitHub &amp; SDK',
+                stat_fps: 'Цель: 120 Hz UI',
+                stat_py: 'Интеграция SDK',
+                stat_trackers: 'Курс на приватность',
+                mock_msg_1: 'Тестируем dev-сборку charkGram. Проверяем хуки медиа и событий в plugins-pysdk.',
+                mock_msg_2: 'Прототип на 120 Гц собирается стабильно, палитра Sage Green и плагины уже в тестах.',
+                mock_theme_label: 'Палитра Monet:',
+                mock_btn_hide: 'Скрыть номер',
+                mock_btn_py: 'Плагины',
+                mock_caption: 'Интерактивный макет: предпросмотр тем и модулей на этапе разработки',
+                feat_eyebrow: 'В активной разработке',
+                feat_title: 'Проектируем быстрый и открытый клиент',
+                feat_subtitle: 'Мы переносим базу exteraGram, настраиваем тональную тему и отлаживаем API Python-скриптов до публикации первого релиза.',
+                bento_1_title: 'Движок Python-плагинов (plugins-pysdk)',
+                bento_1_desc: 'Встраиваем поддержку <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-m3-surfaceHigh text-m3-primary border border-m3-outlineVariant">.py</code> плагинов напрямую в клиент. Сейчас тестируем хуки сообщений, события TDLib и безопасный запуск скриптов.',
+                bento_2_title: 'Glassmorphism UI и Monet',
+                bento_2_desc: 'Настраиваем адаптивную палитру Android 12–15, плавность 120 Гц, матовое размытие панелей и формы элементов в стиле Material 3 Expressive.',
+                bento_2_tokens: 'Тональные поверхности',
+                bento_3_title: 'Приватность и Ghost Mode',
+                bento_3_desc: 'Проектируем режимы чтения без отметки о просмотре, сохранение удалённых сообщений и скрытие статусов с акцентом на приватность.',
+                tag_ghost: 'В разработке: Ghost',
+                tag_antidelete: 'В тестах: Анти-удаление',
+                tag_notelemetry: 'Без телеметрии',
+                bento_4_title: 'Оптимизация и автономность',
+                bento_4_desc: 'Вычищаем лишние фоновые процессы, проверяем потребление памяти на тестовых сборках и оптимизируем работу сетевых потоков.',
+                perf_stock: 'Ориентир: стандартный клиент',
+                plug_eyebrow: 'Экосистема расширений',
+                plug_title: 'Песочница плагинов plugins-pysdk',
+                plug_subtitle: 'Примеры скриптов для будущего SDK: изучайте синтаксис и архитектуру плагинов уже сейчас, пока клиент проходит тестирование.',
+                plug_1_desc: 'Прототип плагина мгновенного перевода сообщений по двойному тапу для будущего SDK.',
+                plug_2_desc: 'Макет модуля локальной расшифровки голосовых сообщений и видеокружков.',
+                plug_3_desc: 'Черновик автоответчика по расписанию или ключевым словам с правилами исключений.',
+                plug_4_desc: 'Пример скрипта для отправки системной сводки и пинга по команде <code class="font-mono text-xs text-m3-primary">.sys</code>.',
+                plug_view_code: 'Просмотреть код',
+                comp_eyebrow: 'Планы и архитектура',
+                comp_title: 'Что закладывается в charkGram',
+                comp_col_feat: 'Функция / Параметр',
+                comp_r1: 'Движок Python-плагинов (plugins-pysdk)',
+                comp_r2: 'Дизайн Material 3 Expressive &amp; Monet',
+                comp_r3: 'Расширенный Ghost Mode и Анти-удаление',
+                comp_r4: 'Локальный перевод без Premium',
+                comp_r5: 'Очистка от аналитики и лишних сервисов',
+                comp_r6: 'Открытый исходный код (GPLv2)',
+                comp_partial: 'Частично',
+                dl_eyebrow: 'Статус • В разработке (WIP)',
+                dl_title: 'Релизных APK пока нет',
+                dl_subtitle: 'charkGram сейчас находится на этапе активной сборки и тестирования. Публичные релизные файлы появятся после стабилизации ядра и SDK.',
+                dl_changelog_btn: 'Этапы разработки и статус',
+                dl_rec_badge: 'В разработке',
+                dl_arm64_title: 'Сборка в разработке — ARM64-v8a (Dev Build)',
+                dl_arm64_desc: 'Целевая архитектура для современных Android-устройств. Сейчас идут внутренние тесты производительности и Python-рантайма.',
+                dl_status_label: 'Статус пакета',
+                dl_btn_notify: 'Уведомить о релизе',
+                dl_univ_badge: 'Тестирование',
+                dl_univ_title: 'Ядро и плагины — Universal / Тестирование',
+                dl_univ_desc: 'Универсальная сборка и модуль <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> проходят отладку совместимости и стабильности перед открытым тестом.',
+                dl_stage_label: 'Текущий этап',
+                dl_btn_roadmap: 'Смотреть этапы',
+                dl_src_title: 'Следить за разработкой',
+                dl_src_desc: 'Отслеживайте коммиты, задачи по интеграции <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> и новости о первых сборках в репозитории.',
+                dl_btn_github: 'Открыть GitHub',
+                footer_disclaimer: 'Клиент находится в разработке на базе исходного кода exteraGram и TDLib. Релизные APK пока не опубликованы. Не аффилирован с Telegram Messenger Inc.',
+                footer_tg: 'Telegram-канал',
+                footer_docs: 'Документация SDK',
+                dock_sub: 'APK ещё не выпущен',
+                dock_dl: 'Статус сборки',
+                modal_hint: 'Пример скрипта для будущей папки /charkGram/plugins/',
+                copy_code_btn: 'Скопировать код',
+                cl_modal_title: 'Статус сборки и этапы • WIP',
+                cl_notice: 'Финальный релиз ещё не опубликован: клиент charkGram находится в активной разработке, поэтому готовые APK для скачивания пока недоступны.',
+                cl_stage_1_badge: 'Этап 1 • В работе',
+                cl_1: 'Базовый форк exteraGram: синхронизация ядра и подготовка архитектуры проекта.',
+                cl_2: 'Интеграция <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code>: проектирование хуков событий и среды выполнения плагинов.',
+                cl_3: 'Зелёная тема Material 3 Expressive: настройка палитры Sage Green / Forest Mint и элементов интерфейса.',
+                cl_stage_2_badge: 'Этап 2 • Далее по плану',
+                cl_4: 'Тестирование и полировка: проверка стабильности, производительности и приватных режимов перед первым релизом.',
+                close_btn: 'Закрыть'
+            },
+            en: {
+                nav_features: 'Features',
+                nav_plugins: 'Plugins',
+                nav_comparison: 'Compare',
+                nav_download: 'Development',
+                nav_cta: 'In Development',
+                hero_badge: 'In Development • Alpha / WIP • plugins-pysdk + exteraGram',
+                hero_title: 'charkGram is in development. A fresh take on Telegram with <span class="bg-gradient-to-r from-[#8AD8A7] to-[#A6D1B8] bg-clip-text text-transparent">Python plugins</span>.',
+                hero_subtitle: 'The Android client is currently being built and tested: Material 3 Expressive UI, <code class="font-mono text-sm px-1.5 py-0.5 rounded-md bg-m3-surfaceHigh text-m3-primary border border-m3-outlineVariant">plugins-pysdk</code> integration, and granular privacy. No public release is available yet.',
+                hero_btn_download: 'Dev Status',
+                hero_btn_plugins: 'GitHub &amp; SDK',
+                stat_fps: 'Target: 120 Hz UI',
+                stat_py: 'SDK integration',
+                stat_trackers: 'Privacy-first goal',
+                mock_msg_1: 'Testing a charkGram dev build. Verifying media and event hooks in plugins-pysdk.',
+                mock_msg_2: '120Hz prototype builds smoothly; the Sage Green palette and plugins are in active testing.',
+                mock_theme_label: 'Monet Palette:',
+                mock_btn_hide: 'Hide Number',
+                mock_btn_py: 'Plugins',
+                mock_caption: 'Interactive preview: explore themes and modules during development',
+                feat_eyebrow: 'Active Development',
+                feat_title: 'Building a fast, open client from the ground up',
+                feat_subtitle: 'We are adapting the exteraGram base, tuning the tonal theme, and refining the Python scripting API ahead of our first release.',
+                bento_1_title: 'Python Plugin Engine (plugins-pysdk)',
+                bento_1_desc: 'Integrating <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-m3-surfaceHigh text-m3-primary border border-m3-outlineVariant">.py</code> plugin support directly into the client. Message hooks, TDLib events, and safe script execution are actively being tested.',
+                bento_2_title: 'Glassmorphism UI & Monet',
+                bento_2_desc: 'Tuning Android 12–15 dynamic colors, 120Hz motion, frosted glass surfaces, and Material 3 Expressive component shapes.',
+                bento_2_tokens: 'Tonal Surfaces',
+                bento_3_title: 'Privacy & Ghost Mode',
+                bento_3_desc: 'Designing read-receipt controls, deleted-message preservation, and typing status toggles focused on user privacy.',
+                tag_ghost: 'WIP: Ghost Mode',
+                tag_antidelete: 'In Testing: Anti-Delete',
+                tag_notelemetry: 'Zero Telemetry',
+                bento_4_title: 'Optimization & Battery Life',
+                bento_4_desc: 'Trimming unneeded background tasks, profiling memory on test builds, and refining network pipelines.',
+                perf_stock: 'Benchmark: Stock Client',
+                plug_eyebrow: 'Extension Ecosystem',
+                plug_title: 'plugins-pysdk Sandbox',
+                plug_subtitle: 'Preview scripts for the upcoming SDK: inspect the syntax and plugin design while the client is under development.',
+                plug_1_desc: 'Prototype double-tap message translation script for the upcoming SDK.',
+                plug_2_desc: 'Draft module for local voice note and video message transcription.',
+                plug_3_desc: 'Early auto-responder script by schedule or keywords with contact exclusions.',
+                plug_4_desc: 'Sample script for sending device details and latency via the <code class="font-mono text-xs text-m3-primary">.sys</code> command.',
+                plug_view_code: 'Inspect Code',
+                comp_eyebrow: 'Roadmap & Architecture',
+                comp_title: 'What is being built into charkGram',
+                comp_col_feat: 'Feature / Metric',
+                comp_r1: 'Python Plugin Engine (plugins-pysdk)',
+                comp_r2: 'Material 3 Expressive &amp; Monet UI',
+                comp_r3: 'Granular Ghost Mode & Anti-Delete',
+                comp_r4: 'Built-in Translation without Premium',
+                comp_r5: 'Stripped Analytics & Background Bloat',
+                comp_r6: 'Open Source License (GPLv2)',
+                comp_partial: 'Partial',
+                dl_eyebrow: 'Status • In Development (WIP)',
+                dl_title: 'No release APKs yet',
+                dl_subtitle: 'charkGram is currently in active build and test cycles. Public release packages will arrive once the core and SDK stabilize.',
+                dl_changelog_btn: 'Dev Stages & Status',
+                dl_rec_badge: 'In Development',
+                dl_arm64_title: 'Build in Progress — ARM64-v8a (Dev Build)',
+                dl_arm64_desc: 'Target architecture for modern Android devices. Internal performance and Python runtime tests are currently underway.',
+                dl_status_label: 'Package Status',
+                dl_btn_notify: 'Notify Me on Release',
+                dl_univ_badge: 'Testing',
+                dl_univ_title: 'Core & Plugins — Universal / Testing',
+                dl_univ_desc: 'Universal build and <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> are undergoing compatibility and stability checks prior to public testing.',
+                dl_stage_label: 'Current Stage',
+                dl_btn_roadmap: 'View Dev Stages',
+                dl_src_title: 'Follow Development',
+                dl_src_desc: 'Track commits, <code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> tasks, and early build updates in the repository.',
+                dl_btn_github: 'Open GitHub',
+                footer_disclaimer: 'Client in active development based on exteraGram and TDLib. Release APKs are not published yet. Not affiliated with Telegram Messenger Inc.',
+                footer_tg: 'Telegram Channel',
+                footer_docs: 'SDK Docs',
+                dock_sub: 'No APK released yet',
+                dock_dl: 'Build Status',
+                modal_hint: 'Sample script for the upcoming /charkGram/plugins/ folder',
+                copy_code_btn: 'Copy Code',
+                cl_modal_title: 'Build Status & Stages • WIP',
+                cl_notice: 'No final release has been published yet: charkGram is in active development, so downloadable APKs are not available at this stage.',
+                cl_stage_1_badge: 'Stage 1 • In Progress',
+                cl_1: 'exteraGram base fork: syncing core components and setting up project architecture.',
+                cl_2: '<code class="font-mono text-xs text-m3-primary">plugins-pysdk</code> integration: designing event hooks and the plugin runtime environment.',
+                cl_3: 'Material 3 Expressive green theme: tuning the Sage Green / Forest Mint palette and UI surfaces.',
+                cl_stage_2_badge: 'Stage 2 • Up Next',
+                cl_4: 'Testing & polish: validating stability, performance, and privacy features before the first release.',
+                close_btn: 'Close'
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ru' ? 'en' : 'ru';
+            document.documentElement.lang = currentLang;
+
+            const dict = i18nStrings[currentLang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    el.innerHTML = dict[key];
+                }
+            });
+
+            showToast(currentLang === 'ru' ? 'Язык переключён на русский' : 'Language switched to English');
+        }
+    </script>
+</body>
+</html>
